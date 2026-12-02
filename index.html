@@ -151,6 +151,12 @@
         </div>
       </div>
 
+      <!-- 信用卡繳款日到期提醒（5 天內到期且有未繳卡費） -->
+      <div id="dashCardDueBanner" class="bg-rose-50 rounded-2xl border border-rose-200 p-4 space-y-2.5 hidden">
+        <p class="text-xs font-bold text-rose-900">⏰ 信用卡繳款日即將到期（5 天內）</p>
+        <div id="dashCardDueList" class="space-y-2"></div>
+      </div>
+
       <div id="dashOfflineBanner" class="bg-rose-50 rounded-2xl border border-rose-200 p-3.5 flex items-center justify-between hidden">
         <div>
           <p class="text-xs font-bold text-rose-900">📡 有離線暫存的記帳尚未上傳</p>
@@ -261,7 +267,6 @@
           <p class="text-[11px] text-stone-500">可自由新增或點擊 × 刪除分類，預算表與記帳選單將即時同步</p>
         </div>
 
-        <!-- 支出分類 -->
         <div class="space-y-2">
           <label class="block text-xs font-bold text-stone-600">支出分類</label>
           <div id="expenseCatsChips" class="flex flex-wrap gap-1.5"></div>
@@ -272,7 +277,6 @@
           </div>
         </div>
 
-        <!-- 收入分類 -->
         <div class="space-y-2 pt-2 border-t border-latte">
           <label class="block text-xs font-bold text-stone-600">收入分類</label>
           <div id="incomeCatsChips" class="flex flex-wrap gap-1.5"></div>
@@ -393,18 +397,13 @@
     canvas.height = size;
     const ctx = canvas.getContext('2d');
 
-    // 暖奶咖漸層背景
     const grad = ctx.createLinearGradient(0, 0, size, size);
     grad.addColorStop(0, '#9C7860');
     grad.addColorStop(1, '#3B2F2F');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
 
-    // 內層奶白圓角卡片
-    const pad = 76;
-    const r = 64;
-    const w = size - pad * 2;
-    const h = size - pad * 2;
+    const pad = 76, r = 64, w = size - pad * 2, h = size - pad * 2;
     ctx.fillStyle = '#FAF7F2';
     ctx.beginPath();
     ctx.moveTo(pad + r, pad);
@@ -415,18 +414,15 @@
     ctx.closePath();
     ctx.fill();
 
-    // 頂部焦糖色裝飾條
     ctx.fillStyle = '#C89F7B';
     ctx.fillRect(pad + 48, pad + 56, w - 96, 22);
 
-    // 中央「記」字與金幣圓點
     ctx.fillStyle = '#3B2F2F';
     ctx.font = 'bold 170px "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('記', size / 2, size / 2 + 24);
 
-    // 右下角綠色小圓徽章
     ctx.fillStyle = '#5E8B7E';
     ctx.beginPath();
     ctx.arc(pad + w - 52, pad + h - 52, 34, 0, Math.PI * 2);
@@ -527,10 +523,7 @@ async function addCategory(type) {
   const input = document.getElementById(inputId);
   const name = input.value.trim();
   if (!name) return;
-  if (state[listKey].includes(name)) {
-    showToast('這個分類已經存在');
-    return;
-  }
+  if (state[listKey].includes(name)) { showToast('這個分類已經存在'); return; }
   state[listKey].push(name);
   input.value = '';
   renderAll();
@@ -540,10 +533,7 @@ async function addCategory(type) {
 
 async function removeCategory(type, name) {
   const listKey = type === '支出' ? '支出分類' : '收入分類';
-  if (state[listKey].length <= 1) {
-    showToast('至少須保留 1 個分類');
-    return;
-  }
+  if (state[listKey].length <= 1) { showToast('至少須保留 1 個分類'); return; }
   if (!confirm(`確定要刪除${type}分類「${name}」嗎？（不影響已存在的舊紀錄）`)) return;
   state[listKey] = state[listKey].filter(c => c !== name);
   renderAll();
@@ -861,7 +851,7 @@ function lockApp() {
 // ==================== 本機試用模式 ====================
 function enterDemoMode() {
   state.isDemo = true;
-  const cached = localStorage.getItem('ledger_zh_demo_data_v3');
+  const cached = localStorage.getItem('ledger_zh_demo_data_v4');
   if (cached) Object.assign(state, JSON.parse(cached));
   else seedDemoData();
   unlockUI();
@@ -870,6 +860,7 @@ function enterDemoMode() {
 function seedDemoData() {
   const ym = currentYM();
   const td = todayStr();
+  const demoDueDay = new Date(Date.now() + 2 * 86400000).getDate();
   state.支出分類 = [...預設支出分類];
   state.收入分類 = [...預設收入分類];
   state.帳戶 = [
@@ -880,7 +871,7 @@ function seedDemoData() {
   ];
   state.信用卡 = [
     { 編號: '卡片_1', 名稱: '點數回饋卡', 銀行: '國泰世華', 幣別: '台幣', 信用額度: 150000, 結帳日: 25, 繳款日: 12, 自動扣繳帳戶編號: '帳戶_1', 回饋方式: '點數' },
-    { 編號: '卡片_2', 名稱: '海外現金回饋卡', 銀行: '聯邦銀行', 幣別: '台幣', 信用額度: 100000, 結帳日: 15, 繳款日: 2, 自動扣繳帳戶編號: '帳戶_1', 回饋方式: '折抵帳單' }
+    { 編號: '卡片_2', 名稱: '海外現金回饋卡', 銀行: '聯邦銀行', 幣別: '台幣', 信用額度: 100000, 結帳日: 15, 繳款日: demoDueDay, 自動扣繳帳戶編號: '帳戶_1', 回饋方式: '折抵帳單' }
   ];
   state.回饋規則 = [
     { 編號: '規則_1', 信用卡編號: '卡片_1', 規則名稱: '指定通路 3% 點數', 回饋率: 0.03, 回饋上限: 1000, 計算週期: '帳單週期' },
@@ -904,7 +895,7 @@ function seedDemoData() {
 }
 
 function saveDemoLocal() {
-  localStorage.setItem('ledger_zh_demo_data_v3', JSON.stringify({
+  localStorage.setItem('ledger_zh_demo_data_v4', JSON.stringify({
     帳戶: state.帳戶, 信用卡: state.信用卡, 回饋規則: state.回饋規則,
     固定收支: state.固定收支, 交易明細: state.交易明細,
     匯率: state.匯率, 預算: state.預算, 快捷模板: state.快捷模板,
@@ -914,7 +905,7 @@ function saveDemoLocal() {
 
 function resetDemoData() {
   if (!confirm('確定要重置試用資料嗎？')) return;
-  localStorage.removeItem('ledger_zh_demo_data_v3');
+  localStorage.removeItem('ledger_zh_demo_data_v4');
   seedDemoData();
   renderAll();
   showToast('已重置試用資料');
@@ -933,6 +924,21 @@ function addMonths(ym, offset) {
   const [y, m] = ym.split('-').map(Number);
   const dt = new Date(y, m - 1 + offset, 1);
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getNextDueInfo(dueDay) {
+  const d = Number(dueDay);
+  if (!d || d < 1) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const makeDate = (y, m, day) => {
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    return new Date(y, m, Math.min(day, lastDay));
+  };
+  let target = makeDate(today.getFullYear(), today.getMonth(), d);
+  if (target < today) target = makeDate(today.getFullYear(), today.getMonth() + 1, d);
+  const diffDays = Math.round((target - today) / 86400000);
+  return { diffDays, dateLabel: `${target.getMonth() + 1}/${target.getDate()}` };
 }
 
 function getAccountBalance(acc) {
@@ -1088,6 +1094,37 @@ function renderDashboard() {
   document.getElementById('statMonthOut').textContent = `-${fmtNum(mOut)}`;
   document.getElementById('statMonthNet').textContent = `${mIn - mOut >= 0 ? '+' : ''}${fmtNum(mIn - mOut)}`;
 
+  // 信用卡繳款日到期提醒（5 天內且仍有未繳金額）
+  const dueAlerts = state.信用卡
+    .map(c => {
+      const info = getNextDueInfo(c['繳款日']);
+      const unpaid = Math.max(0, getCardUnpaid(c));
+      return (info && info.diffDays <= 5 && unpaid > 0) ? { card: c, ...info, unpaid } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.diffDays - b.diffDays);
+
+  const dueBanner = document.getElementById('dashCardDueBanner');
+  if (dueAlerts.length > 0) {
+    dueBanner.classList.remove('hidden');
+    document.getElementById('dashCardDueList').innerHTML = dueAlerts.map(item => {
+      const c = item.card;
+      const dayText = item.diffDays === 0 ? '今天到期！' : `剩 ${item.diffDays} 天（${item.dateLabel} 繳款）`;
+      const paySource = c['自動扣繳帳戶編號'] ? `自動扣繳：${getEntityName(c['自動扣繳帳戶編號'])}` : '手動繳費';
+      return `
+        <div class="bg-white/90 rounded-xl p-3 border border-rose-200 flex items-center justify-between gap-2 text-xs">
+          <div class="space-y-0.5 min-w-0">
+            <p class="font-bold text-espresso">${esc(c['銀行'])} ${esc(c['名稱'])} <span class="text-terracotta">· ${dayText}</span></p>
+            <p class="text-[11px] text-stone-600">未繳金額 <b class="text-terracotta">台幣 ${fmtNum(item.unpaid)}</b> ｜ ${esc(paySource)}</p>
+          </div>
+          <button onclick="openPayCardBill('${c['編號']}', ${item.unpaid}, '${ym}')"
+            class="px-2.5 py-1.5 rounded-xl bg-terracotta text-white text-[11px] font-semibold shrink-0">記帳繳費</button>
+        </div>`;
+    }).join('');
+  } else {
+    dueBanner.classList.add('hidden');
+  }
+
   const pendingAdv = state.交易明細.filter(tx => tx['類型'] === '代墊' && tx['狀態'] === '待收回');
   const advBanner = document.getElementById('dashAdvanceBanner');
   if (pendingAdv.length > 0) {
@@ -1233,6 +1270,7 @@ function renderCards() {
     const unpaid = getCardUnpaid(c);
     const rules = state.回饋規則.filter(r => r['信用卡編號'] === c['編號']);
     const isOffset = c['回饋方式'] === '折抵帳單';
+    const autoPayText = c['自動扣繳帳戶編號'] ? getEntityName(c['自動扣繳帳戶編號']) : '手動繳費';
 
     const rulesHtml = rules.length ? rules.map(r => {
       const used = getRuleUsedCashback(r, ym);
@@ -1266,12 +1304,16 @@ function renderCards() {
               ${esc(c['銀行'])} · ${isOffset ? '現金折抵帳單' : '點數回饋'}
             </span>
             <h3 class="text-base font-bold text-espresso mt-1">${esc(c['名稱'])}</h3>
-            <p class="text-[11px] text-stone-500">額度 台幣 ${fmtNum(c['信用額度'])} ｜ 結帳日 ${c['結帳日']} 號 ｜ 繳款日 ${c['繳款日']} 號</p>
+            <p class="text-[11px] text-stone-500">額度 台幣 ${fmtNum(c['信用額度'])} ｜ 結帳 ${c['結帳日']} 號 ｜ 繳款 ${c['繳款日']} 號</p>
+            <p class="text-[11px] text-mocha font-medium mt-0.5">扣繳方式：${esc(autoPayText)}</p>
           </div>
-          <div class="flex flex-col items-end gap-1.5">
+          <div class="flex flex-col items-end gap-1.5 shrink-0">
             <button onclick="openPayCardBill('${c['編號']}', ${net}, '${ym}')"
               class="px-3 py-1.5 rounded-xl bg-espresso text-white text-[11px] font-semibold hover:bg-mocha">💳 一鍵繳本期卡費</button>
-            <button onclick="deleteItem('信用卡', '${c['編號']}')" class="text-[11px] text-stone-400 hover:text-terracotta">刪除卡片</button>
+            <div class="flex items-center gap-2.5 text-[11px]">
+              <button onclick="openEditCard('${c['編號']}')" class="text-mocha hover:text-espresso font-semibold">✏️ 編輯</button>
+              <button onclick="deleteItem('信用卡', '${c['編號']}')" class="text-stone-400 hover:text-terracotta">🗑 刪除</button>
+            </div>
           </div>
         </div>
 
@@ -1320,9 +1362,9 @@ function renderAccounts() {
             const bal = getAccountBalance(acc);
             const twd = bal * (state.匯率[acc['幣別']] || 1);
             return `
-              <div class="bg-white rounded-2xl border border-latte p-4 flex justify-between items-start">
-                <div class="space-y-1">
-                  <div class="flex items-center gap-1.5">
+              <div class="bg-white rounded-2xl border border-latte p-4 flex justify-between items-start gap-2">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-sm font-bold text-espresso">${esc(acc['名稱'])}</span>
                     <span class="text-[10px] px-1.5 py-0.5 rounded bg-latte text-mocha font-semibold">${esc(acc['幣別'])}</span>
                   </div>
@@ -1331,7 +1373,10 @@ function renderAccounts() {
                   ${acc['高利上限備註'] ? `<p class="text-[11px] text-sage">利率/上限：${esc(acc['高利上限備註'])}</p>` : ''}
                   ${acc['備註'] ? `<p class="text-[11px] text-stone-400">${esc(acc['備註'])}</p>` : ''}
                 </div>
-                <button onclick="deleteItem('帳戶', '${acc['編號']}')" class="text-stone-300 hover:text-terracotta text-sm">🗑</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="openEditAccount('${acc['編號']}')" class="text-stone-400 hover:text-mocha text-sm px-1" title="編輯">✏️</button>
+                  <button onclick="deleteItem('帳戶', '${acc['編號']}')" class="text-stone-300 hover:text-terracotta text-sm px-1" title="刪除">🗑</button>
+                </div>
               </div>`;
           }).join('')}
         </div>
@@ -1342,7 +1387,6 @@ function renderAccounts() {
 function renderSettings() {
   const ym = document.getElementById('dashMonth').value || currentYM();
 
-  // 自訂分類標籤
   document.getElementById('expenseCatsChips').innerHTML = state.支出分類.map(c => `
     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-latte text-espresso text-xs font-medium">
       ${esc(c)}
@@ -1355,7 +1399,6 @@ function renderSettings() {
       <button onclick="removeCategory('收入', '${esc(c)}')" class="text-emerald-600 hover:text-terracotta font-bold ml-0.5">&times;</button>
     </span>`).join('');
 
-  // 固定收支
   const recEl = document.getElementById('recurringList');
   recEl.innerHTML = !state.固定收支.length
     ? `<div class="bg-white rounded-2xl border border-latte p-5 text-center text-xs text-stone-400">尚未設定固定收支</div>`
@@ -1378,7 +1421,6 @@ function renderSettings() {
         </div>`;
     }).join('');
 
-  // 快捷模板
   const tplEl = document.getElementById('templatesList');
   tplEl.innerHTML = !state.快捷模板.length
     ? `<div class="col-span-full bg-white rounded-2xl border border-latte p-5 text-center text-xs text-stone-400">尚未建立常用快捷模板（記帳時可一鍵帶入）</div>`
@@ -1391,7 +1433,6 @@ function renderSettings() {
         <button onclick="deleteTemplate('${t['編號']}')" class="text-stone-300 hover:text-terracotta text-sm">🗑</button>
       </div>`).join('');
 
-  // 每月分類預算（動態連動自訂支出分類）
   document.getElementById('budgetsGrid').innerHTML = state.支出分類.map(cat => `
     <div class="p-2.5 rounded-xl bg-cream border border-latte">
       <label class="block text-[11px] font-bold text-stone-600 mb-1">${esc(cat)}</label>
@@ -1399,7 +1440,6 @@ function renderSettings() {
         class="w-full px-2 py-1 rounded-lg bg-white border border-stone-200 text-xs font-semibold" />
     </div>`).join('');
 
-  // 匯率表
   document.getElementById('ratesGrid').innerHTML = 幣別清單.filter(c => c !== '台幣').map(c => `
     <div class="p-2.5 rounded-xl bg-cream border border-latte">
       <label class="block text-[11px] font-bold text-stone-600 mb-1">${c} → 台幣</label>
@@ -1424,8 +1464,17 @@ function openPayCardBill(cardId, netAmt, ym) {
 
 function openEditTx(txId) {
   const tx = state.交易明細.find(x => x['編號'] === txId);
-  if (!tx) return;
-  openModal('tx', tx);
+  if (tx) openModal('tx', tx);
+}
+
+function openEditAccount(accId) {
+  const acc = state.帳戶.find(x => x['編號'] === accId);
+  if (acc) openModal('account', acc);
+}
+
+function openEditCard(cardId) {
+  const card = state.信用卡.find(x => x['編號'] === cardId);
+  if (card) openModal('card', card);
 }
 
 function applyTemplate(tplId) {
@@ -1494,53 +1543,63 @@ function openModal(type, extra = '') {
   }
 
   else if (type === 'account') {
-    titleEl.textContent = '新增銀行 / 多元帳戶';
+    const editAcc = (extra && typeof extra === 'object') ? extra : null;
+    titleEl.textContent = editAcc ? '編輯銀行 / 多元帳戶' : '新增銀行 / 多元帳戶';
     bodyEl.innerHTML = `
       <form onsubmit="submitAccount(event)" class="space-y-3 text-xs">
+        <input type="hidden" name="editId" value="${editAcc ? editAcc['編號'] : ''}" />
         <div class="grid grid-cols-2 gap-2.5">
-          <div><label class="block mb-1 font-medium">帳戶名稱 *</label><input name="name" required placeholder="例：台新數位帳戶" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
+          <div><label class="block mb-1 font-medium">帳戶名稱 *</label><input name="name" required value="${editAcc ? esc(editAcc['名稱']) : ''}" placeholder="例：台新數位帳戶" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
           <div><label class="block mb-1 font-medium">類型</label>
             <select name="type" class="w-full px-3 py-2 rounded-xl border border-stone-200">
-              <option value="銀行">銀行 / 數位帳戶</option><option value="電支">電子支付</option><option value="現金">現金</option><option value="點數">點數帳戶</option>
+              ${['銀行', '電支', '現金', '點數'].map(t => `<option value="${t}" ${editAcc && editAcc['類型'] === t ? 'selected' : ''}>${t === '銀行' ? '銀行 / 數位帳戶' : t === '電支' ? '電子支付' : t === '點數' ? '點數帳戶' : t}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
-          <div><label class="block mb-1 font-medium">幣別</label><select name="currency" class="w-full px-3 py-2 rounded-xl border border-stone-200">${幣別清單.map(c => `<option value="${c}">${c}</option>`).join('')}</select></div>
-          <div><label class="block mb-1 font-medium">初始餘額</label><input name="initialBalance" type="number" step="0.01" value="0" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
+          <div><label class="block mb-1 font-medium">幣別</label>
+            <select name="currency" class="w-full px-3 py-2 rounded-xl border border-stone-200">
+              ${幣別清單.map(c => `<option value="${c}" ${editAcc && editAcc['幣別'] === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="block mb-1 font-medium">初始餘額</label><input name="initialBalance" type="number" step="0.01" value="${editAcc ? (editAcc['初始餘額'] ?? 0) : 0}" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
         </div>
-        <div><label class="block mb-1 font-medium">高利活存上限 / 利率備註</label><input name="interestCap" placeholder="例：10萬 3.5%" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
-        <div><label class="block mb-1 font-medium">備註</label><input name="note" placeholder="選填" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-mocha text-white font-semibold">儲存帳戶</button>
+        <div><label class="block mb-1 font-medium">高利活存上限 / 利率備註</label><input name="interestCap" value="${editAcc ? esc(editAcc['高利上限備註']) : ''}" placeholder="例：10萬 3.5%" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
+        <div><label class="block mb-1 font-medium">備註</label><input name="note" value="${editAcc ? esc(editAcc['備註']) : ''}" placeholder="選填" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-mocha text-white font-semibold">${editAcc ? '儲存修改並同步' : '儲存帳戶'}</button>
       </form>`;
   }
 
   else if (type === 'card') {
-    titleEl.textContent = '新增信用卡';
+    const editCard = (extra && typeof extra === 'object') ? extra : null;
+    titleEl.textContent = editCard ? '編輯信用卡設定' : '新增信用卡';
     bodyEl.innerHTML = `
       <form onsubmit="submitCard(event)" class="space-y-3 text-xs">
+        <input type="hidden" name="editId" value="${editCard ? editCard['編號'] : ''}" />
         <div class="grid grid-cols-2 gap-2.5">
-          <div><label class="block mb-1 font-medium">發卡銀行 *</label><input name="bank" required placeholder="例：國泰世華" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
-          <div><label class="block mb-1 font-medium">卡片名稱 *</label><input name="name" required placeholder="例：現金回饋卡" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
+          <div><label class="block mb-1 font-medium">發卡銀行 *</label><input name="bank" required value="${editCard ? esc(editCard['銀行']) : ''}" placeholder="例：國泰世華" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
+          <div><label class="block mb-1 font-medium">卡片名稱 *</label><input name="name" required value="${editCard ? esc(editCard['名稱']) : ''}" placeholder="例：現金回饋卡" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
         </div>
         <div class="grid grid-cols-3 gap-2">
-          <div><label class="block mb-1 font-medium">信用額度</label><input name="creditLimit" type="number" value="100000" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
-          <div><label class="block mb-1 font-medium">結帳日 (1-31)</label><input name="billingDay" type="number" min="1" max="31" value="25" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
-          <div><label class="block mb-1 font-medium">繳款日 (1-31)</label><input name="dueDay" type="number" min="1" max="31" value="12" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
+          <div><label class="block mb-1 font-medium">信用額度</label><input name="creditLimit" type="number" value="${editCard ? (editCard['信用額度'] ?? 100000) : 100000}" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
+          <div><label class="block mb-1 font-medium">結帳日 (1-31)</label><input name="billingDay" type="number" min="1" max="31" value="${editCard ? (editCard['結帳日'] ?? 25) : 25}" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
+          <div><label class="block mb-1 font-medium">繳款日 (1-31)</label><input name="dueDay" type="number" min="1" max="31" value="${editCard ? (editCard['繳款日'] ?? 12) : 12}" class="w-full px-3 py-2 rounded-xl border border-stone-200" /></div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div><label class="block mb-1 font-medium">回饋使用方式</label>
             <select name="rewardType" class="w-full px-3 py-2 rounded-xl border border-stone-200">
-              <option value="折抵帳單">現金折抵帳單（自動扣減應繳）</option><option value="點數">點數回饋（不扣減帳單）</option>
+              <option value="折抵帳單" ${editCard && editCard['回饋方式'] === '折抵帳單' ? 'selected' : ''}>現金折抵帳單（自動扣減應繳）</option>
+              <option value="點數" ${editCard && editCard['回饋方式'] === '點數' ? 'selected' : ''}>點數回饋（不扣減帳單）</option>
             </select>
           </div>
           <div><label class="block mb-1 font-medium">自動扣繳帳戶</label>
             <select name="autoPayAccountId" class="w-full px-3 py-2 rounded-xl border border-stone-200">
-              <option value="">無 / 手動繳費</option>${state.帳戶.map(a => `<option value="${a['編號']}">${esc(a['名稱'])}</option>`).join('')}
+              <option value="">無 / 手動繳費</option>
+              ${state.帳戶.map(a => `<option value="${a['編號']}" ${editCard && editCard['自動扣繳帳戶編號'] === a['編號'] ? 'selected' : ''}>${esc(a['名稱'])}</option>`).join('')}
             </select>
           </div>
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-mocha text-white font-semibold">儲存信用卡</button>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-mocha text-white font-semibold">${editCard ? '儲存修改並同步' : '儲存信用卡'}</button>
       </form>`;
   }
 
@@ -1871,11 +1930,20 @@ async function saveRates() {
 async function submitAccount(e) {
   e.preventDefault();
   const fd = new FormData(e.target);
+  const editId = fd.get('editId');
   const row = {
-    編號: uid('帳戶'), 名稱: fd.get('name').trim(), 類型: fd.get('type'),
+    編號: editId || uid('帳戶'), 名稱: fd.get('name').trim(), 類型: fd.get('type'),
     幣別: fd.get('currency'), 初始餘額: Number(fd.get('initialBalance')) || 0,
     高利上限備註: fd.get('interestCap').trim(), 備註: fd.get('note').trim()
   };
+  if (editId) {
+    const idx = state.帳戶.findIndex(x => x['編號'] === editId);
+    if (idx !== -1) state.帳戶[idx] = row;
+    closeModal(); renderAll();
+    await apiPost({ 動作: '更新', 分頁: '帳戶', 資料: row });
+    showToast('已更新帳戶設定');
+    return;
+  }
   state.帳戶.push(row); closeModal(); renderAll();
   await apiPost({ 動作: '新增', 分頁: '帳戶', 資料: row });
   showToast('已新增帳戶');
@@ -1884,12 +1952,21 @@ async function submitAccount(e) {
 async function submitCard(e) {
   e.preventDefault();
   const fd = new FormData(e.target);
+  const editId = fd.get('editId');
   const row = {
-    編號: uid('卡片'), 銀行: fd.get('bank').trim(), 名稱: fd.get('name').trim(),
+    編號: editId || uid('卡片'), 銀行: fd.get('bank').trim(), 名稱: fd.get('name').trim(),
     幣別: '台幣', 信用額度: Number(fd.get('creditLimit')) || 0,
     結帳日: Number(fd.get('billingDay')) || 25, 繳款日: Number(fd.get('dueDay')) || 12,
     自動扣繳帳戶編號: fd.get('autoPayAccountId'), 回饋方式: fd.get('rewardType')
   };
+  if (editId) {
+    const idx = state.信用卡.findIndex(x => x['編號'] === editId);
+    if (idx !== -1) state.信用卡[idx] = row;
+    closeModal(); renderAll();
+    await apiPost({ 動作: '更新', 分頁: '信用卡', 資料: row });
+    showToast('已更新信用卡設定');
+    return;
+  }
   state.信用卡.push(row); closeModal(); renderAll();
   await apiPost({ 動作: '新增', 分頁: '信用卡', 資料: row });
   showToast('已新增信用卡');
